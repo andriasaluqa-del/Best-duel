@@ -1,0 +1,209 @@
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Rayfield/main/source"))()
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- State Management
+local Toggles = {
+    StealAura = false, AuraRange = 20, AutoBring = false,
+    AutoRebirth = false, AutoSell = false, AutoUpgrade = false,
+    ESP = false, PlayerESP = false,
+    Desync = false, DesyncBurst = false, 
+    Noclip = false, AntiVoid = false, AntiGrab = false,
+    WalkSpeed = 16
+}
+
+-- Watermark
+local Watermark = Instance.new("ScreenGui", game.CoreGui)
+local WText = Instance.new("TextLabel", Watermark)
+WText.Size = UDim2.new(0, 200, 0, 20)
+WText.Position = UDim2.new(1, -210, 0, 10)
+WText.BackgroundTransparency = 1
+WText.Text = "ANDRIA.HOOK // v1.2"
+WText.TextColor3 = Color3.fromRGB(0, 255, 128)
+WText.Font = Enum.Font.Code
+WText.TextXAlignment = Enum.TextXAlignment.Right
+
+-- Sidebar Logic
+local SidebarUI = Instance.new("ScreenGui", game.CoreGui)
+local SideBar = Instance.new("Frame", SidebarUI)
+SideBar.Size = UDim2.new(0, 4, 0, 100)
+SideBar.Position = UDim2.new(0, 10, 0.4, 0)
+SideBar.BorderSizePixel = 0
+local Glow = Instance.new("Frame", SideBar)
+Glow.Size = UDim2.new(1, 0, 1, 0)
+Glow.BorderSizePixel = 0
+
+-- Pulse Animation
+task.spawn(function()
+    while task.wait() do
+        local color = Color3.fromRGB(0, 255, 128)
+        if Toggles.Desync then color = Color3.fromRGB(255, 50, 50)
+        elseif Toggles.StealAura then color = Color3.fromRGB(255, 255, 0) end
+        
+        TweenService:Create(Glow, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundColor3 = color, BackgroundTransparency = 0.5}):Play()
+        task.wait(1)
+    end
+end)
+
+-- Window Setup
+local Window = Library:CreateWindow({
+    Name = "ANDRIA.HOOK // BRAINROT",
+    LoadingTitle = "Andria's Hub Premium",
+    LoadingSubtitle = "By Andria | TikTok: andria061",
+    ConfigurationSaving = { Enabled = true, Folder = "AndriaHook" }
+})
+
+-- Functions
+local function ClearESP()
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v.Name == "ESP_Box" or v.Name == "Player_ESP" then v:Destroy() end
+    end
+end
+
+local function HandleCharacter(char)
+    local hum = char:WaitForChild("Humanoid")
+    hum.WalkSpeed = Toggles.WalkSpeed
+    
+    char.ChildAdded:Connect(function(child)
+        if Toggles.AntiGrab and child:IsA("Weld") or child:IsA("BodyVelocity") then
+            task.wait() child:Destroy()
+        end
+    end)
+end
+
+LocalPlayer.CharacterAdded:Connect(HandleCharacter)
+if LocalPlayer.Character then HandleCharacter(LocalPlayer.Character) end
+
+-- Tabs
+local Auto = Window:CreateTab("Automation", 4483362458)
+local Combat = Window:CreateTab("Combat/Lag", 4483362458)
+local Visuals = Window:CreateTab("Visuals", 4483362458)
+local TP = Window:CreateTab("Teleports", 4483362458)
+local Misc = Window:CreateTab("Misc", 4483362458)
+
+-- Automation Tab
+Auto:CreateToggle({
+    Name = "Steal Aura",
+    CurrentValue = false,
+    Callback = function(v) Toggles.StealAura = v end
+})
+
+Auto:CreateSlider({
+    Name = "Aura Range",
+    Range = {10, 50},
+    Increment = 1,
+    CurrentValue = 20,
+    Callback = function(v) Toggles.AuraRange = v end
+})
+
+Auto:CreateToggle({
+    Name = "Auto Bring Brainrots",
+    CurrentValue = false,
+    Callback = function(v) Toggles.AutoBring = v end
+})
+
+Auto:CreateToggle({
+    Name = "Auto Rebirth",
+    CurrentValue = false,
+    Callback = function(v) Toggles.AutoRebirth = v end
+})
+
+-- Visuals Tab
+Visuals:CreateToggle({
+    Name = "Brainrot ESP",
+    CurrentValue = false,
+    Callback = function(v)
+        Toggles.ESP = v
+        if not v then ClearESP() end
+    end
+})
+
+-- Combat & Desync
+Combat:CreateToggle({
+    Name = "Hook Desync",
+    CurrentValue = false,
+    Callback = function(v) Toggles.Desync = v end
+})
+
+Combat:CreateToggle({
+    Name = "Anti Grab",
+    CurrentValue = false,
+    Callback = function(v) Toggles.AntiGrab = v end
+})
+
+-- TP Tab
+TP:CreateButton({Name = "Spawn", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(0, 10, 0) end})
+TP:CreateButton({Name = "Safe Zone", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(100, 10, 100) end})
+TP:CreateButton({Name = "Rebirth Area", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-200, 10, -200) end})
+
+-- Misc Tab
+Misc:CreateToggle({
+    Name = "Anti Void",
+    CurrentValue = false,
+    Callback = function(v) Toggles.AntiVoid = v end
+})
+
+Misc:CreateSlider({
+    Name = "WalkSpeed",
+    Range = {16, 250},
+    Increment = 1,
+    CurrentValue = 16,
+    Callback = function(v) 
+        Toggles.WalkSpeed = v
+        if LocalPlayer.Character then LocalPlayer.Character.Humanoid.WalkSpeed = v end
+    end
+})
+
+-- Core Logic Loop
+task.spawn(function()
+    while task.wait(0.1) do
+        local char = LocalPlayer.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then continue end
+        local hrp = char.HumanoidRootPart
+
+        -- Anti Void
+        if Toggles.AntiVoid and hrp.Position.Y < -50 then
+            hrp.Velocity = Vector3.zero
+            hrp.CFrame = CFrame.new(hrp.Position.X, 20, hrp.Position.Z)
+        end
+
+        -- Steal Aura & Bring
+        if Toggles.StealAura then
+            for _, v in pairs(workspace:GetChildren()) do
+                if v:IsA("BasePart") and v.Name:lower():find("brain") then
+                    local dist = (hrp.Position - v.Position).Magnitude
+                    if dist < Toggles.AuraRange then
+                        firetouchinterest(hrp, v, 0)
+                        if Toggles.AutoBring then v.CFrame = hrp.CFrame end
+                    end
+                end
+            end
+        end
+        
+        -- ESP Logic
+        if Toggles.ESP then
+            for _, v in pairs(workspace:GetChildren()) do
+                if v.Name:lower():find("brain") and not v:FindFirstChild("ESP_Box") then
+                    local box = Instance.new("BoxHandleAdornment", v)
+                    box.Name = "ESP_Box"
+                    box.Adornee = v
+                    box.AlwaysOnTop = true
+                    box.Size = v.Size
+                    box.Color3 = Color3.fromRGB(0, 255, 128)
+                    box.Transparency = 0.6
+                end
+            end
+        end
+    end
+end)
+
+-- Desync Heartbeat
+RunService.Heartbeat:Connect(function()
+    if Toggles.Desync and LocalPlayer.Character then
+        LocalPlayer.Character.HumanoidRootPart.Velocity = Vector3.new(0, -150, 0)
+    end
+end)
+
+Library:Notify({Title = "SUCCESS", Content = "Andria.Hook Premium Loaded", Duration = 3})
